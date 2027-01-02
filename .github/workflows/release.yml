@@ -1,0 +1,25 @@
+# Makes a release from the newest v* tag, with the APK and notes.md that are in that tag.
+name: Release
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          # Three numbers since v1.0.4. The older v1.1 to v1.6 do not count.
+          tag=$(git tag -l 'v*.*.*' --sort=-v:refname | head -1)
+          test -n "$tag"
+          if gh release view "$tag" >/dev/null 2>&1; then echo "$tag is published already"; exit 0; fi
+          git checkout -q "$tag"
+          gh release create "$tag" 1.1-Kafe-Admin.apk --title "$tag" --notes-file notes.md --latest
